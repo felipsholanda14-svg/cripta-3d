@@ -104,6 +104,10 @@ const els = {
   menuCharLevel: document.getElementById('menu-char-level'),
   menuCharXp: document.getElementById('menu-char-xp'),
   menuXpFill: document.getElementById('menu-xp-fill'),
+  menuTopLvl: document.getElementById('menu-top-lvl'),
+  menuTabBtns: document.querySelectorAll('.menu-tab-btn'),
+  menuTabPanes: document.querySelectorAll('.menu-tab-pane'),
+  menuEmberCanvas: document.getElementById('menu-ember-canvas'),
   menuSkill1: document.getElementById('menu-skill-1'),
   menuSkill1Txt: document.getElementById('menu-skill-1-txt'),
   menuSkill2: document.getElementById('menu-skill-2'),
@@ -288,6 +292,9 @@ function syncMenuProgression(prog) {
   const nextXp = prog.getNextLevelXp();
   const pct = Math.min(100, Math.round((prog.xp / nextXp) * 100));
   els.menuCharLevel.textContent = `Cavaleiro Nível ${prog.level}`;
+  if (els.menuTopLvl) {
+    els.menuTopLvl.textContent = `Nível ${prog.level}`;
+  }
   els.menuCharXp.textContent = `${prog.xp} / ${nextXp} XP`;
   els.menuXpFill.style.width = `${pct}%`;
 
@@ -558,6 +565,70 @@ const game = new Game(els.container, {
       updateBestScore(0);
       syncMenuProgression(game.progression);
 renderIcons();
+
+// Login Tab Switcher
+els.menuTabBtns.forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    const targetId = `tab-pane-${btn.dataset.tab}`;
+    els.menuTabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    els.menuTabPanes.forEach((pane) => pane.classList.toggle('active', pane.id === targetId));
+  });
+});
+
+// Cinematic rising golden embers on Login Screen (auto-pauses in-game)
+(function initMenuEmbers() {
+  const canvas = els.menuEmberCanvas;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const embers = Array.from({ length: 42 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.0 + Math.random() * 2.2,
+    vy: 0.045 + Math.random() * 0.085,
+    vx: (Math.random() - 0.5) * 0.02,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.25 + Math.random() * 0.55,
+  }));
+
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  let last = performance.now();
+  const tickEmbers = (now) => {
+    const dt = Math.min(0.05, (now - last) * 0.001);
+    last = now;
+    if (game.state === 'MENU') {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--house-accent').trim() || '#ff9642';
+      for (const em of embers) {
+        em.y -= em.vy * dt;
+        em.x += (em.vx + Math.sin(now * 0.0015 + em.phase) * 0.012) * dt;
+        if (em.y < -0.04) {
+          em.y = 1.04;
+          em.x = Math.random();
+        }
+        const px = em.x * canvas.width;
+        const py = em.y * canvas.height;
+        const fade = Math.min(1, em.y * 2.2) * (1 - Math.max(0, em.y - 0.85) * 3);
+        ctx.globalAlpha = Math.max(0, em.alpha * fade);
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px, py, em.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tickEmbers);
+  };
+  requestAnimationFrame(tickEmbers);
+})();
     } else if (state === 'PLAYING') {
       els.hud.classList.remove('hidden');
     } else if (state === 'PAUSED') {
@@ -686,6 +757,70 @@ renderIcons();
 
 syncMenuProgression(game.progression);
 renderIcons();
+
+// Login Tab Switcher
+els.menuTabBtns.forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    const targetId = `tab-pane-${btn.dataset.tab}`;
+    els.menuTabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    els.menuTabPanes.forEach((pane) => pane.classList.toggle('active', pane.id === targetId));
+  });
+});
+
+// Cinematic rising golden embers on Login Screen (auto-pauses in-game)
+(function initMenuEmbers() {
+  const canvas = els.menuEmberCanvas;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const embers = Array.from({ length: 42 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.0 + Math.random() * 2.2,
+    vy: 0.045 + Math.random() * 0.085,
+    vx: (Math.random() - 0.5) * 0.02,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.25 + Math.random() * 0.55,
+  }));
+
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  let last = performance.now();
+  const tickEmbers = (now) => {
+    const dt = Math.min(0.05, (now - last) * 0.001);
+    last = now;
+    if (game.state === 'MENU') {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--house-accent').trim() || '#ff9642';
+      for (const em of embers) {
+        em.y -= em.vy * dt;
+        em.x += (em.vx + Math.sin(now * 0.0015 + em.phase) * 0.012) * dt;
+        if (em.y < -0.04) {
+          em.y = 1.04;
+          em.x = Math.random();
+        }
+        const px = em.x * canvas.width;
+        const py = em.y * canvas.height;
+        const fade = Math.min(1, em.y * 2.2) * (1 - Math.max(0, em.y - 0.85) * 3);
+        ctx.globalAlpha = Math.max(0, em.alpha * fade);
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px, py, em.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tickEmbers);
+  };
+  requestAnimationFrame(tickEmbers);
+})();
 
 let touchEnabled = game.platformInput.isTouchDevice;
 

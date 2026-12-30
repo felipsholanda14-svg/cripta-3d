@@ -225,9 +225,87 @@ function makeBrickTextures(seed, baseHex, mortarHex, options = {}) {
   return {
     map: wrapTex(col, true),
     bumpMap: wrapTex(bump, false),
+    normalMap: wrapTex(bakeNormalCanvas(bump, 2.8), false),
+    aoMap: wrapAOCanvas(bump),
     roughnessMap: wrapTex(rough, false),
     emissiveMap: emis ? wrapTex(emis, true) : null,
   };
+}
+
+function bakeNormalCanvas(heightCanvas, strength = 2.6, targetCanvas = null) {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const out = targetCanvas || createCanvas(w, h);
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const oCtx = out.getContext('2d');
+  const dstImg = oCtx.createImageData(w, h);
+  const dst = dstImg.data;
+  const sample = (x, y) => {
+    const wx = (x + w) % w;
+    const wy = (y + h) % h;
+    return src[(wy * w + wx) * 4] / 255;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1);
+      const t = sample(x, y - 1);
+      const tr = sample(x + 1, y - 1);
+      const l = sample(x - 1, y);
+      const r = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1);
+      const b = sample(x, y + 1);
+      const br = sample(x + 1, y + 1);
+      const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+      const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+      let nx = -dx * strength;
+      let ny = -dy * strength;
+      let nz = 1.0;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      nx *= inv;
+      ny *= inv;
+      nz *= inv;
+      const idx = (y * w + x) * 4;
+      dst[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      dst[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      dst[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      dst[idx + 3] = 255;
+    }
+  }
+  oCtx.putImageData(dstImg, 0, 0);
+  return out;
+}
+
+function wrapAOCanvas(heightCanvas, targetCanvas = null) {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const out = targetCanvas || createCanvas(w, h);
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const oCtx = out.getContext('2d');
+  const dstImg = oCtx.createImageData(w, h);
+  const dst = dstImg.data;
+  const sample = (x, y) => {
+    const wx = (x + w) % w;
+    const wy = (y + h) % h;
+    return src[(wy * w + wx) * 4] / 255;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = sample(x, y);
+      const avg = (sample(x - 1, y) + sample(x + 1, y) + sample(x, y - 1) + sample(x, y + 1)) * 0.25;
+      const crevice = Math.max(0, avg - c);
+      const ao = Math.max(92, Math.min(255, Math.round(255 * (0.56 + c * 0.44 - crevice * 0.72))));
+      const idx = (y * w + x) * 4;
+      dst[idx] = ao;
+      dst[idx + 1] = ao;
+      dst[idx + 2] = ao;
+      dst[idx + 3] = 255;
+    }
+  }
+  oCtx.putImageData(dstImg, 0, 0);
+  if (targetCanvas) return out;
+  const tex = wrapTex(out, false);
+  tex.channel = 0;
+  return tex;
 }
 
 function makeWoodTexture(seed, crossBrace = false) {
@@ -308,6 +386,8 @@ function makeWoodTexture(seed, crossBrace = false) {
   return {
     map: wrapTex(col, true),
     bumpMap: wrapTex(bump, false),
+    normalMap: wrapTex(bakeNormalCanvas(bump, 2.2), false),
+    aoMap: wrapAOCanvas(bump),
     roughnessMap: wrapTex(rough, false),
   };
 }
@@ -645,6 +725,8 @@ function makeKnightArmorTexture(seed) {
   return {
     map: wrapTex(col, true),
     bumpMap: wrapTex(bump, false),
+    normalMap: wrapTex(bakeNormalCanvas(bump, 1.8), false),
+    aoMap: wrapAOCanvas(bump),
     roughnessMap: wrapTex(rough, false),
   };
 }
@@ -698,6 +780,7 @@ function makeKnightClothTexture(seed) {
   return {
     map: wrapTex(col, true),
     bumpMap: wrapTex(bump, false),
+    normalMap: wrapTex(bakeNormalCanvas(bump, 1.4), false),
   };
 }
 
@@ -865,6 +948,7 @@ export function createDungeonTextures() {
     knightArmor: { ...makeKnightArmorTexture(901), normalMap: makeFlatNormalTexture() },
     knightCloth: makeKnightClothTexture(902),
     heroShield: makeHeroShieldTexture(),
+    crystalNormal: makeFlatNormalTexture(),
   };
 
   // Progressively composite real CC0 photographic PBR textures (from Three.js GitHub)
@@ -878,7 +962,8 @@ export function createDungeonTextures() {
     loadImg('./textures/lavatile.jpg'),
     loadImg('./textures/smoke1.png'),
     loadImg('./textures/metal_normal.png'),
-  ]).then(([bDiff, bBump, bRough, wDiff, wBump, wRough, lavaImg, smokeImg, metalNorm]) => {
+    loadImg('./textures/crystal_normal.jpg'),
+  ]).then(([bDiff, bBump, bRough, wDiff, wBump, wRough, lavaImg, smokeImg, metalNorm, crystalNorm]) => {
     if (bDiff) {
       const stoneConfigs = [
         { tex: bundle.stoneBrick, tint: 'rgba(34, 42, 62, 0.54)', moss: false, crack: false, runes: false },
@@ -945,6 +1030,14 @@ export function createDungeonTextures() {
           const bc = cfg.tex.bumpMap.image;
           bc.getContext('2d').drawImage(bBump, 0, 0, bc.width, bc.height);
           refreshTex(cfg.tex.bumpMap);
+          if (cfg.tex.normalMap) {
+            bakeNormalCanvas(bc, 2.8, cfg.tex.normalMap.image);
+            refreshTex(cfg.tex.normalMap);
+          }
+          if (cfg.tex.aoMap) {
+            wrapAOCanvas(bc, cfg.tex.aoMap.image);
+            refreshTex(cfg.tex.aoMap);
+          }
         }
         if (bRough && cfg.tex.roughnessMap) {
           const rc = cfg.tex.roughnessMap.image;
@@ -985,6 +1078,14 @@ export function createDungeonTextures() {
           const bc = tex.bumpMap.image;
           bc.getContext('2d').drawImage(wBump, 0, 0, bc.width, bc.height);
           refreshTex(tex.bumpMap);
+          if (tex.normalMap) {
+            bakeNormalCanvas(bc, 2.2, tex.normalMap.image);
+            refreshTex(tex.normalMap);
+          }
+          if (tex.aoMap) {
+            wrapAOCanvas(bc, tex.aoMap.image);
+            refreshTex(tex.aoMap);
+          }
         }
         if (wRough && tex.roughnessMap) {
           const rc = tex.roughnessMap.image;
@@ -1020,6 +1121,12 @@ export function createDungeonTextures() {
         nc.getContext('2d').drawImage(metalNorm, 0, 0, nc.width, nc.height);
         refreshTex(normTex);
       }
+    }
+
+    if (crystalNorm) {
+      const cc = bundle.crystalNormal.image;
+      cc.getContext('2d').drawImage(crystalNorm, 0, 0, cc.width, cc.height);
+      refreshTex(bundle.crystalNormal);
     }
   });
 

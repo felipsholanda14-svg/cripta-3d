@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -58,11 +59,21 @@ export class Game {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
-    // Studio IBL Environment for crisp PBR steel, gold & forged iron reflections
+    // Studio IBL Environment (instant startup + upgrade to real Cathedral HDRI)
     this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     this.envRT = this.pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
     this.scene.environmentIntensity = 0.65;
+
+    new HDRLoader().load('./textures/memorial.hdr', (hdrTex) => {
+      hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+      const cathedralEnv = this.pmremGenerator.fromEquirectangular(hdrTex);
+      hdrTex.dispose();
+      this.envRT?.dispose();
+      this.envRT = cathedralEnv;
+      this.scene.environment = cathedralEnv.texture;
+      this.scene.environmentIntensity = 0.88;
+    });
 
     // HDR Post-processing pipeline with selective UnrealBloom
     this.composer = new EffectComposer(this.renderer);
@@ -673,10 +684,11 @@ export class Game {
     this.time += dt;
 
     if (this.state === 'MENU') {
-      const ang = 0.62 + Math.sin(this.time * 0.35) * 0.36;
+      const ang = 0.68 + Math.sin(this.time * 0.34) * 0.32;
       const focusX = 0.25;
       const focusZ = 0;
-      this.menuHeroLight.intensity = 13 + Math.sin(this.time * 4.5) * 1.4;
+      const isDesktopWide = this.container.clientWidth >= 960;
+      this.menuHeroLight.intensity = 15 + Math.sin(this.time * 4.5) * 1.6;
       this.player.y = 0;
       this.player.dirX = 0.85;
       this.player.dirZ = 0.52;
@@ -685,11 +697,12 @@ export class Game {
       this.syncMusicTheme();
       this.particles.update(dt);
       this.camera.position.set(
-        focusX + Math.cos(ang) * 5.15,
-        1.88 + Math.sin(this.time * 0.45) * 0.16,
-        focusZ + Math.sin(ang) * 5.15
+        focusX + Math.cos(ang) * 4.75,
+        1.82 + Math.sin(this.time * 0.45) * 0.14,
+        focusZ + Math.sin(ang) * 4.75
       );
-      this.camera.lookAt(focusX + 0.08, 1.06, focusZ);
+      // Frame the knight on the right-center stage on desktop so left login grimoire stays unobstructed
+      this.camera.lookAt(focusX - (isDesktopWide ? 0.9 : 0), 1.04, focusZ + (isDesktopWide ? 0.62 : 0));
       this.composer.render();
       return;
     }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createArchitecturalStoneMaterial } from './pbrMaterials.js';
 
 let nextEntityId = 1;
 function uid() {
@@ -25,55 +26,64 @@ export function createPlatformEntity(scene, textures, def) {
     const map = textures.wood.map.clone();
     map.needsUpdate = true;
     map.repeat.set(Math.max(1, def.w / 2.4), Math.max(1, d / 2.4));
-    const bump = textures.wood.bumpMap.clone();
-    bump.needsUpdate = true;
-    bump.repeat.copy(map.repeat);
-    mat = new THREE.MeshStandardMaterial({
+    const norm = textures.wood.normalMap.clone();
+    norm.needsUpdate = true;
+    norm.repeat.copy(map.repeat);
+    const ao = textures.wood.aoMap.clone();
+    ao.needsUpdate = true;
+    ao.repeat.copy(map.repeat);
+    const rough = textures.wood.roughnessMap.clone();
+    rough.needsUpdate = true;
+    rough.repeat.copy(map.repeat);
+    mat = new THREE.MeshPhysicalMaterial({
       map,
-      bumpMap: bump,
-      bumpScale: 0.06,
-      roughnessMap: textures.wood.roughnessMap,
-      roughness: 0.82,
+      normalMap: norm,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      aoMap: ao,
+      aoMapIntensity: 0.65,
+      roughnessMap: rough,
+      roughness: 0.78,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.45,
     });
   } else if (def.type === 'crumble') {
     const map = textures.crackedStone.map.clone();
     map.needsUpdate = true;
     map.repeat.set(Math.max(1, def.w / 2), Math.max(1, d / 2));
-    mat = new THREE.MeshStandardMaterial({
+    const norm = textures.crystalNormal.clone();
+    norm.needsUpdate = true;
+    norm.repeat.copy(map.repeat);
+    mat = new THREE.MeshPhysicalMaterial({
       map,
-      bumpMap: textures.crackedStone.bumpMap,
-      bumpScale: 0.14,
+      normalMap: norm,
+      normalScale: new THREE.Vector2(1.4, 1.4),
       emissive: 0xff4512,
       emissiveMap: textures.crackedStone.emissiveMap,
-      emissiveIntensity: 0.75,
-      roughness: 0.88,
+      emissiveIntensity: 0.88,
+      roughness: 0.74,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.35,
     });
   } else if (def.type === 'moving') {
-    mat = new THREE.MeshStandardMaterial({
+    mat = new THREE.MeshPhysicalMaterial({
       map: textures.wood.map,
-      bumpMap: textures.wood.bumpMap,
-      bumpScale: 0.05,
+      normalMap: textures.forgedIron.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
       color: 0xa4b0c8,
-      metalness: 0.45,
-      roughness: 0.52,
+      metalness: 0.65,
+      roughness: 0.36,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.22,
     });
   } else {
-    const texSrc = def.type === 'moss' ? textures.mossStone : textures.stoneBrick;
-    const map = texSrc.map.clone();
-    map.needsUpdate = true;
-    map.repeat.set(Math.max(1, def.w / 2.8), Math.max(1, Math.max(def.h, d) / 2.8));
-    const bump = texSrc.bumpMap.clone();
-    bump.needsUpdate = true;
-    bump.repeat.copy(map.repeat);
-    const rough = texSrc.roughnessMap.clone();
-    rough.needsUpdate = true;
-    rough.repeat.copy(map.repeat);
-    mat = new THREE.MeshStandardMaterial({
-      map,
-      bumpMap: bump,
-      bumpScale: 0.11,
-      roughnessMap: rough,
-      roughness: 0.84,
+    const isMoss = def.type === 'moss';
+    const texSrc = isMoss ? textures.mossStone : textures.stoneBrick;
+    mat = createArchitecturalStoneMaterial(texSrc, {
+      repeatX: Math.max(1, def.w / 2.8),
+      repeatY: Math.max(1, Math.max(def.h, d) / 2.8),
+      mossAmount: isMoss ? 0.82 : 0.14,
+      wetness: isMoss ? 0.34 : 0.28,
+      normalStrength: 1.4,
     });
   }
 
@@ -82,19 +92,24 @@ export function createPlatformEntity(scene, textures, def) {
   mesh.receiveShadow = true;
   group.add(mesh);
 
-  const trimMat = new THREE.MeshStandardMaterial({
+  const trimMat = new THREE.MeshPhysicalMaterial({
     map: textures.forgedIron.map,
-    bumpMap: textures.forgedIron.bumpMap,
-    bumpScale: 0.05,
-    metalness: 0.78,
-    roughness: 0.35,
+    normalMap: textures.forgedIron.normalMap,
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    metalness: 0.86,
+    roughness: 0.28,
+    clearcoat: 0.34,
+    clearcoatRoughness: 0.2,
   });
 
   if (def.type === 'stone' || def.type === 'moss') {
-    const lipMat = new THREE.MeshStandardMaterial({
-      map: textures.stoneBrick.map,
-      color: def.type === 'moss' ? 0x5c725a : 0x6c7385,
-      roughness: 0.8,
+    const lipMat = createArchitecturalStoneMaterial(textures.stoneBrick, {
+      color: def.type === 'moss' ? 0x627a60 : 0x747c90,
+      mossAmount: def.type === 'moss' ? 0.65 : 0.12,
+      wetness: 0.3,
+      repeatX: Math.max(1, def.w / 3.2),
+      repeatY: 0.4,
+      normalStrength: 1.2,
     });
     const lip = new THREE.Mesh(new THREE.BoxGeometry(def.w + 0.18, 0.18, d + 0.18), lipMat);
     lip.position.y = def.h * 0.5 - 0.08;

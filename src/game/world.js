@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createArchitecturalStoneMaterial, createVelvetClothMaterial } from './pbrMaterials.js';
 
 export class DungeonWorld {
   constructor(scene, textures, particles) {
@@ -148,29 +149,16 @@ export class DungeonWorld {
     }
 
     const srcWall = isBoss || theme === 'ember' ? this.textures.runicObsidian : this.textures.bgWall;
-    const wallMap = srcWall.map.clone();
-    wallMap.needsUpdate = true;
-    wallMap.repeat.set(Math.ceil(spanX / 5.5), 6);
-    const wallBump = srcWall.bumpMap.clone();
-    wallBump.needsUpdate = true;
-    wallBump.repeat.copy(wallMap.repeat);
-
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: wallMap,
-      bumpMap: wallBump,
-      bumpScale: 0.14,
-      roughness: 0.88,
-      metalness: 0.08,
+    const wallMat = createArchitecturalStoneMaterial(srcWall, {
+      repeatX: Math.ceil(spanX / 5.5),
+      repeatY: 6,
+      wetness: 0.3,
+      mossAmount: theme === 'emerald' ? 0.32 : 0.08,
+      normalStrength: 1.45,
+      emissive: srcWall.emissiveMap ? 0xff5222 : null,
+      emissiveIntensity: 0.75,
       side: THREE.DoubleSide,
     });
-    if (srcWall.emissiveMap) {
-      const wallEmis = srcWall.emissiveMap.clone();
-      wallEmis.needsUpdate = true;
-      wallEmis.repeat.copy(wallMap.repeat);
-      wallMat.emissive = new THREE.Color(0xff5222);
-      wallMat.emissiveMap = wallEmis;
-      wallMat.emissiveIntensity = 0.7;
-    }
 
     const northZ = level.bounds.minZ - 8;
     const southZ = level.bounds.maxZ + 8;
@@ -185,18 +173,20 @@ export class DungeonWorld {
     southWall.rotation.y = Math.PI;
     this.group.add(southWall);
 
-    const pillarMat = new THREE.MeshStandardMaterial({
-      map: this.textures.stoneBrick.map,
-      bumpMap: this.textures.stoneBrick.bumpMap,
-      bumpScale: 0.1,
-      roughnessMap: this.textures.stoneBrick.roughnessMap,
-      color: isBoss ? 0x584649 : 0x73798c,
-      roughness: 0.82,
+    const pillarMat = createArchitecturalStoneMaterial(this.textures.stoneBrick, {
+      color: isBoss ? 0x624d52 : 0x7a8298,
+      wetness: 0.25,
+      mossAmount: theme === 'emerald' ? 0.38 : 0.12,
+      normalStrength: 1.35,
     });
-    const trimMat = new THREE.MeshStandardMaterial({
+    const trimMat = new THREE.MeshPhysicalMaterial({
       map: this.textures.forgedIron.map,
-      metalness: 0.78,
-      roughness: 0.36,
+      normalMap: this.textures.forgedIron.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      metalness: 0.86,
+      roughness: 0.3,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.22,
     });
     const bannerTexMap = {
       ember: this.textures.bannerEmber,
@@ -211,9 +201,12 @@ export class DungeonWorld {
       blue: this.textures.stainedGlassBlue,
     };
 
-    const bannerMat = new THREE.MeshStandardMaterial({
+    const bannerMat = new THREE.MeshPhysicalMaterial({
       map: bannerTexMap[theme] || this.textures.bannerBlue,
-      roughness: 0.85,
+      roughness: 0.82,
+      sheen: 0.9,
+      sheenRoughness: 0.5,
+      sheenColor: new THREE.Color(0xffe0a6),
       side: THREE.DoubleSide,
     });
     const windowMat = new THREE.MeshBasicMaterial({

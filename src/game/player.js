@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRoyalArmorMaterial, createVelvetClothMaterial } from './pbrMaterials.js';
 
 function createHeaterShieldShape(w = 0.56, h = 0.72) {
   const hw = w * 0.5;
@@ -148,37 +149,32 @@ export class PlayerKnight {
   }
 
   buildMesh() {
-    const steelMat = new THREE.MeshStandardMaterial({
-      map: this.textures.knightArmor.map,
-      normalMap: this.textures.knightArmor.normalMap,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      bumpMap: this.textures.knightArmor.bumpMap,
-      bumpScale: 0.04,
-      roughnessMap: this.textures.knightArmor.roughnessMap,
-      metalness: 0.84,
-      roughness: 0.24,
+    const steelMat = createRoyalArmorMaterial(this.textures, {
+      metalness: 0.9,
+      roughness: 0.21,
+      clearcoat: 0.45,
+      iridescence: 0.14,
     });
-    const darkIronMat = new THREE.MeshStandardMaterial({
+    const darkIronMat = new THREE.MeshPhysicalMaterial({
       map: this.textures.forgedIron.map,
       normalMap: this.textures.forgedIron.normalMap,
-      normalScale: new THREE.Vector2(0.6, 0.6),
-      bumpMap: this.textures.forgedIron.bumpMap,
-      bumpScale: 0.04,
+      normalScale: new THREE.Vector2(0.75, 0.75),
       color: 0x454d60,
-      metalness: 0.8,
-      roughness: 0.34,
+      metalness: 0.86,
+      roughness: 0.3,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.22,
     });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xf0be52,
-      metalness: 0.9,
-      roughness: 0.2,
+    const goldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf4c456,
+      normalMap: this.textures.forgedIron.normalMap,
+      normalScale: new THREE.Vector2(0.35, 0.35),
+      metalness: 0.94,
+      roughness: 0.18,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.14,
     });
-    const clothMat = new THREE.MeshStandardMaterial({
-      map: this.textures.knightCloth.map,
-      bumpMap: this.textures.knightCloth.bumpMap,
-      bumpScale: 0.04,
-      roughness: 0.78,
-    });
+    const clothMat = createVelvetClothMaterial(this.textures, 0xb0212e);
     const furMat = new THREE.MeshStandardMaterial({
       color: 0xd9d2c7,
       roughness: 0.94,

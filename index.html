@@ -193,15 +193,17 @@
     </div>
   </div>
 
-  <!-- Tela de Entrada / Vitrine Dinástica -->
+  <!-- Tela de Entrada / Portal Dinástico Cinematográfico -->
   <div id="screen-menu" class="overlay-screen entry-backdrop">
+    <canvas id="menu-ember-canvas" class="menu-ember-canvas" aria-hidden="true"></canvas>
     <div class="entry-shell">
       <header class="entry-topbar">
         <div class="dynasty-seal-tag">
           <span class="seal-dot"></span>
-          <span>CRÔNICAS DA CHAMA ANTIGA &bull; EDIÇÃO 3D</span>
+          <span>CRÔNICAS DA CHAMA ANTIGA &bull; EDIÇÃO HDR</span>
         </div>
         <div class="entry-top-actions">
+          <div id="menu-top-lvl" class="best-score-pill">Nível 1</div>
           <div id="best-score-display" class="best-score-pill">Recorde: 0 pts</div>
           <button id="btn-menu-sound" class="btn-pill-glass" type="button">
             <i data-lucide="volume-2" class="ico-xs"></i>
@@ -210,139 +212,152 @@
         </div>
       </header>
 
-      <div class="entry-grid">
-        <!-- Ala Esquerda: Título, Juramento Dinástico & Botões Principais -->
-        <section class="entry-wing entry-hero-pane">
-          <div class="heraldic-crest" aria-hidden="true">
-            <svg viewBox="0 0 240 62" class="crest-svg">
-              <path d="M8 34 C46 14 74 36 120 14 C166 36 194 14 232 34" fill="none" stroke="url(#goldGrad)" stroke-width="1.25"/>
-              <path d="M40 46 Q120 56 200 46" fill="none" stroke="url(#goldGrad)" stroke-width="0.9" opacity="0.6"/>
-              <polygon points="120,6 126,24 144,28 126,34 120,56 114,34 96,28 114,24" fill="url(#goldGrad)"/>
-              <circle cx="120" cy="29" r="3.4" fill="#fff6d6"/>
-              <defs>
-                <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#fff4cc"/>
-                  <stop offset="50%" stop-color="#dfb25b"/>
-                  <stop offset="100%" stop-color="#966121"/>
-                </linearGradient>
-              </defs>
-            </svg>
+      <div class="entry-stage-layout">
+        <!-- Painel Esquerdo Único (Grimório em Abas) -->
+        <section class="entry-grimoire">
+          <span class="corner-ornament tl"></span>
+          <span class="corner-ornament tr"></span>
+          <span class="corner-ornament bl"></span>
+          <span class="corner-ornament br"></span>
+
+          <div class="grimoire-header">
+            <div class="heraldic-crest" aria-hidden="true">
+              <svg viewBox="0 0 240 54" class="crest-svg">
+                <path d="M10 30 C48 12 76 32 120 12 C164 32 192 12 230 30" fill="none" stroke="url(#goldGrad)" stroke-width="1.25"/>
+                <polygon points="120,4 125,20 140,24 125,30 120,50 115,30 100,24 115,20" fill="url(#goldGrad)"/>
+                <circle cx="120" cy="25" r="3" fill="#fff6d6"/>
+                <defs>
+                  <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff4cc"/>
+                    <stop offset="50%" stop-color="#dfb25b"/>
+                    <stop offset="100%" stop-color="#966121"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="hero-kicker">REINO DE CINZAS &bull; ORDEM SELVAGEM</div>
+            <h1 class="game-title">CRIPTA DAS BRASAS</h1>
           </div>
 
-          <div class="hero-kicker">REINO DE CINZAS &bull; ORDEM SELVAGEM</div>
-          <h1 class="game-title">CRIPTA DAS BRASAS</h1>
-          <p class="game-lore">
-            Forje sua linhagem nas catacumbas europeias esquecidas, atravesse biomas misturados e reivindique o trono do Guardião de Ferro.
-          </p>
+          <nav class="menu-tabs" aria-label="Navegação de Entrada">
+            <button type="button" class="menu-tab-btn active" data-tab="oath">Juramento</button>
+            <button type="button" class="menu-tab-btn" data-tab="biomes">Biomas (8)</button>
+            <button type="button" class="menu-tab-btn" data-tab="lineage">Linhagem</button>
+          </nav>
 
-          <div class="login-oath-box">
-            <label for="login-knight-name" class="oath-label">NOME DO CAMPEÃO</label>
-            <div class="oath-input-wrap">
-              <i data-lucide="swords" class="ico-sm accent-ico"></i>
-              <input
-                id="login-knight-name"
-                class="oath-input"
-                type="text"
-                maxlength="18"
-                value="Alaric"
-                placeholder="Digite seu nome de guerra..."
-                autocomplete="off"
-              />
+          <!-- Aba 1: Login & Juramento -->
+          <div id="tab-pane-oath" class="menu-tab-pane active">
+            <p class="game-lore">
+              Forje seu nome de guerra, escolha sua Casa Dinástica e adentre a catedral 3D iluminada a fogo.
+            </p>
+
+            <div class="login-oath-box">
+              <label for="login-knight-name" class="oath-label">NOME DO CAMPEÃO</label>
+              <div class="oath-input-wrap">
+                <i data-lucide="swords" class="ico-sm accent-ico"></i>
+                <input
+                  id="login-knight-name"
+                  class="oath-input"
+                  type="text"
+                  maxlength="18"
+                  value="Alaric"
+                  placeholder="Digite seu nome de guerra..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="oath-label house-label">CASA DINÁSTICA</div>
+              <div id="house-selector" class="house-grid">
+                <button type="button" class="house-btn active" data-house="flame">
+                  <i data-lucide="flame" class="ico-sm"></i>
+                  <span class="house-name">Ordem da Chama</span>
+                </button>
+                <button type="button" class="house-btn" data-house="wolf">
+                  <i data-lucide="shield" class="ico-sm"></i>
+                  <span class="house-name">Lobo Selvagem</span>
+                </button>
+                <button type="button" class="house-btn" data-house="crown">
+                  <i data-lucide="crown" class="ico-sm"></i>
+                  <span class="house-name">Coroa de Ferro</span>
+                </button>
+              </div>
+              <div id="login-dynasty-preview" class="dynasty-preview">Alaric &bull; Guardião da Chama</div>
             </div>
 
-            <div class="oath-label house-label">CASA DINÁSTICA</div>
-            <div id="house-selector" class="house-grid">
-              <button type="button" class="house-btn active" data-house="flame">
-                <i data-lucide="flame" class="ico-sm"></i>
-                <span class="house-name">Ordem da Chama</span>
+            <div class="hero-cta-group">
+              <button id="btn-play" class="btn-primary btn-entry-cta" type="button">
+                <i data-lucide="play" class="ico-sm"></i>
+                <span>Entrar na Masmorra</span>
+                <i data-lucide="chevron-right" class="ico-sm"></i>
               </button>
-              <button type="button" class="house-btn" data-house="wolf">
-                <i data-lucide="shield" class="ico-sm"></i>
-                <span class="house-name">Lobo Selvagem</span>
-              </button>
-              <button type="button" class="house-btn" data-house="crown">
-                <i data-lucide="crown" class="ico-sm"></i>
-                <span class="house-name">Coroa de Ferro</span>
+              <button class="btn-secondary btn-level btn-shuffle-run" data-level="-1" type="button">
+                <i data-lucide="shuffle" class="ico-sm accent-ico"></i>
+                <span>Expedição Aleatória Misturada</span>
               </button>
             </div>
-            <div id="login-dynasty-preview" class="dynasty-preview">Alaric &bull; Guardião da Chama</div>
           </div>
 
-          <div class="hero-cta-group">
-            <button id="btn-play" class="btn-primary btn-entry-cta" type="button">
-              <i data-lucide="play" class="ico-sm"></i>
-              <span>Entrar na Masmorra</span>
-              <i data-lucide="chevron-right" class="ico-sm"></i>
-            </button>
-            <button class="btn-secondary btn-level btn-shuffle-run" data-level="-1" type="button">
-              <i data-lucide="shuffle" class="ico-sm accent-ico"></i>
-              <span>Expedição Aleatória Misturada</span>
-            </button>
+          <!-- Aba 2: Seleção dos 8 Biomas + Arena -->
+          <div id="tab-pane-biomes" class="menu-tab-pane">
+            <div class="level-select-wrap">
+              <div class="level-select-head">
+                <span class="level-select-label">8 TERRITÓRIOS MISTURADOS</span>
+                <span class="shuffle-tag">ROTAS ÚNICAS</span>
+              </div>
+              <div id="level-buttons" class="level-buttons">
+                <button type="button" class="btn-level biome-blue" data-level="0"><span>I. Catacumbas</span></button>
+                <button type="button" class="btn-level biome-violet" data-level="1"><span>II. Ponte Abismo</span></button>
+                <button type="button" class="btn-level biome-emerald" data-level="2"><span>III. Biblioteca</span></button>
+                <button type="button" class="btn-level biome-blue" data-level="3"><span>IV. Bastilha Ventos</span></button>
+                <button type="button" class="btn-level biome-ember" data-level="4"><span>V. Forjas Ferro</span></button>
+                <button type="button" class="btn-level biome-violet" data-level="5"><span>VI. Claustro Névoa</span></button>
+                <button type="button" class="btn-level biome-wild" data-level="6"><span>VII. Jardins Antigos</span></button>
+                <button type="button" class="btn-level biome-crimson" data-level="7"><span>VIII. Trono Guardião</span></button>
+              </div>
+              <button type="button" class="btn-level btn-arena" data-level="8">
+                <i data-lucide="swords" class="ico-sm"></i>
+                <span>Arena Infinita &bull; 5 Coliseus Rotativos</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Aba 3: Progresso RPG & Controles -->
+          <div id="tab-pane-lineage" class="menu-tab-pane">
+            <div class="menu-rpg-card">
+              <div class="menu-rpg-top">
+                <span id="menu-char-level" class="menu-lvl-title">Cavaleiro Nível 1</span>
+                <span id="menu-char-xp" class="menu-xp-sub">0 / 92 XP</span>
+              </div>
+              <div class="xp-bar menu-xp-bar">
+                <div id="menu-xp-fill" class="xp-fill"></div>
+              </div>
+              <div class="menu-skills-status">
+                <span id="menu-skill-1" class="menu-skill-pill locked">
+                  <i data-lucide="wind" class="ico-xs"></i>
+                  <span id="menu-skill-1-txt">[1] Giro Cortante (Nv 5)</span>
+                </span>
+                <span id="menu-skill-2" class="menu-skill-pill locked">
+                  <i data-lucide="flame" class="ico-xs"></i>
+                  <span id="menu-skill-2-txt">[2] Impacto Meteoro (Nv 45)</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="menu-controls-grid">
+              <div><kbd>WASD</kbd><kbd>L3</kbd><kbd>Touch</kbd><span>PC &bull; PlayStation &bull; iPhone</span></div>
+              <div><kbd>Espaço</kbd><kbd>✕</kbd> / <kbd>Shift</kbd><kbd>○</kbd><span>Pulo/Parede &amp; Esquiva</span></div>
+              <div><kbd>J</kbd><kbd>□</kbd> / <kbd>F</kbd><kbd>L1</kbd><span>Combo 3x &amp; Égide/Parry</span></div>
+              <div><kbd>1</kbd><kbd>△</kbd> / <kbd>2</kbd><kbd>R2</kbd><span>Habilidades Nv 5 e Nv 45</span></div>
+            </div>
           </div>
         </section>
 
-        <!-- Palco Central Transparente para o Cavaleiro 3D -->
-        <section class="entry-showcase-stage" aria-hidden="true">
-          <div class="showcase-top-crown">
-            <span class="crown-line"></span>
-            <span class="crown-label">VITRINE DO CAMPEÃO</span>
-            <span class="crown-line"></span>
-          </div>
+        <!-- Lado Direito Aberto: Cavaleiro 3D HDR sem obstrução -->
+        <section class="entry-showcase-right" aria-hidden="true">
           <div class="showcase-portal-halo"></div>
           <div class="showcase-pedestal">
             <div id="showcase-knight-name" class="pedestal-name">ALARIC</div>
             <div id="showcase-knight-title" class="pedestal-title">Guardião da Chama</div>
-          </div>
-        </section>
-
-        <!-- Ala Direita: Progressão RPG, 8 Biomas Misturados & Arena -->
-        <section class="entry-wing entry-command-pane">
-          <div class="menu-rpg-card">
-            <div class="menu-rpg-top">
-              <span id="menu-char-level" class="menu-lvl-title">Cavaleiro Nível 1</span>
-              <span id="menu-char-xp" class="menu-xp-sub">0 / 92 XP</span>
-            </div>
-            <div class="xp-bar menu-xp-bar">
-              <div id="menu-xp-fill" class="xp-fill"></div>
-            </div>
-            <div class="menu-skills-status">
-              <span id="menu-skill-1" class="menu-skill-pill locked">
-                <i data-lucide="wind" class="ico-xs"></i>
-                <span id="menu-skill-1-txt">[1] Giro Cortante (Nv 5)</span>
-              </span>
-              <span id="menu-skill-2" class="menu-skill-pill locked">
-                <i data-lucide="flame" class="ico-xs"></i>
-                <span id="menu-skill-2-txt">[2] Impacto Meteoro (Nv 45)</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="level-select-wrap">
-            <div class="level-select-head">
-              <span class="level-select-label">8 TERRITÓRIOS MISTURADOS</span>
-              <span class="shuffle-tag">ROTAS ÚNICAS</span>
-            </div>
-            <div id="level-buttons" class="level-buttons">
-              <button type="button" class="btn-level biome-blue" data-level="0"><span>I. Catacumbas</span></button>
-              <button type="button" class="btn-level biome-violet" data-level="1"><span>II. Ponte Abismo</span></button>
-              <button type="button" class="btn-level biome-emerald" data-level="2"><span>III. Biblioteca</span></button>
-              <button type="button" class="btn-level biome-blue" data-level="3"><span>IV. Bastilha Ventos</span></button>
-              <button type="button" class="btn-level biome-ember" data-level="4"><span>V. Forjas Ferro</span></button>
-              <button type="button" class="btn-level biome-violet" data-level="5"><span>VI. Claustro Névoa</span></button>
-              <button type="button" class="btn-level biome-wild" data-level="6"><span>VII. Jardins Antigos</span></button>
-              <button type="button" class="btn-level biome-crimson" data-level="7"><span>VIII. Trono Guardião</span></button>
-            </div>
-            <button type="button" class="btn-level btn-arena" data-level="8">
-              <i data-lucide="swords" class="ico-sm"></i>
-              <span>Arena Infinita &bull; 5 Coliseus Rotativos</span>
-            </button>
-          </div>
-
-          <div class="menu-controls-grid">
-            <div><kbd>WASD</kbd><kbd>L3</kbd><kbd>Touch</kbd><span>PC &bull; PlayStation &bull; iPhone</span></div>
-            <div><kbd>Espaço</kbd><kbd>✕</kbd> / <kbd>Shift</kbd><kbd>○</kbd><span>Pulo/Parede &amp; Esquiva</span></div>
-            <div><kbd>J</kbd><kbd>□</kbd> / <kbd>F</kbd><kbd>L1</kbd><span>Combo 3x &amp; Égide/Parry</span></div>
-            <div><kbd>1</kbd><kbd>△</kbd> / <kbd>2</kbd><kbd>R2</kbd><span>Habilidades Nv 5 e Nv 45</span></div>
           </div>
         </section>
       </div>
