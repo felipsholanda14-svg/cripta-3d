@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#06060b" />
+  <title>Cripta das Brasas — Crônicas Dinásticas em 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="vignette-overlay"></div>
+  <div id="damage-flash" aria-hidden="true"></div>
+  <div id="popup-layer"></div>
+  <div id="reticle-dot" class="hidden"></div>
+
+  <!-- HUD em jogo -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel hud-vitals">
+        <div class="vitals-header">
+          <div class="vitals-identity">
+            <i id="hud-house-icon" data-lucide="flame" class="ico-sm accent-ico"></i>
+            <span id="hud-char-title" class="hud-label">ALARIC</span>
+          </div>
+          <span id="hud-char-level" class="char-lvl-badge">NV 1</span>
+        </div>
+        <div class="xp-meter-wrap">
+          <div class="xp-bar">
+            <div id="hud-xp-fill" class="xp-fill"></div>
+          </div>
+          <span id="hud-xp-text" class="xp-text">0 / 92 XP</span>
+        </div>
+        <div id="hud-hearts" class="hearts-row"></div>
+        <div class="dash-meter-wrap">
+          <span class="dash-label">ESQUIVA</span>
+          <div class="dash-bar">
+            <div id="hud-dash-fill" class="dash-fill"></div>
+          </div>
+        </div>
+        <div class="dash-meter-wrap shield-meter-wrap">
+          <span class="dash-label">ÉGIDE</span>
+          <div class="dash-bar">
+            <div id="hud-shield-fill" class="shield-fill"></div>
+          </div>
+        </div>
+        <div class="combat-badges">
+          <span id="hud-shield-badge" class="badge-pill hidden">ESCUDO</span>
+          <span id="hud-combo-badge" class="badge-pill badge-combo hidden">COMBO</span>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-stage">
+        <div class="stage-crest-row">
+          <span class="stage-gem"></span>
+          <div id="hud-level-name" class="stage-title">Fase 1: Catacumbas da Entrada</div>
+          <span class="stage-gem"></span>
+        </div>
+        <div id="hud-level-sub" class="stage-sub">Explore as alas 3D e recupere a Chave Rúnica</div>
+      </div>
+
+      <div class="hud-right-stack">
+        <div class="hud-panel hud-loot">
+          <div class="loot-row">
+            <span class="loot-item" title="Pontuação">
+              <i data-lucide="trophy" class="ico-sm ico-gold"></i>
+              <span id="hud-score">0</span>
+            </span>
+            <span class="loot-item" title="Gemas Rubis">
+              <i data-lucide="gem" class="ico-sm ico-ruby"></i>
+              <span id="hud-gems">0</span>
+            </span>
+            <span class="loot-item" title="Chaves Rúnicas">
+              <i data-lucide="key-round" class="ico-sm ico-cyan"></i>
+              <span id="hud-keys">0 / 1</span>
+            </span>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-touch-toggle" class="icon-btn" title="Controles Táteis (iOS / Android)" type="button">
+              <i data-lucide="smartphone" class="ico-xs"></i>
+            </button>
+            <button id="btn-help" class="icon-btn" title="Controles (H)" type="button">
+              <i data-lucide="help-circle" class="ico-xs"></i>
+            </button>
+            <button id="btn-mute" class="icon-btn" title="Ativar/Silenciar Som (M)" type="button">
+              <i data-lucide="volume-2" class="ico-xs"></i>
+            </button>
+            <button id="btn-pause" class="icon-btn" title="Pausar (P)" type="button">
+              <i data-lucide="pause" class="ico-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="minimap-panel" class="hud-panel minimap-panel">
+          <div class="minimap-header">
+            <span class="minimap-title">ASTROLABO</span>
+            <span class="minimap-legend">CHAVE / PORTAL</span>
+          </div>
+          <div class="compass-frame">
+            <span class="compass-cardinal n"></span>
+            <canvas id="minimap-canvas" width="136" height="136"></canvas>
+          </div>
+        </div>
+        <div id="gamepad-badge" class="gamepad-pill hidden">
+          <i data-lucide="gamepad-2" class="ico-xs"></i>
+          <span id="gamepad-badge-text">PlayStation Ativo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Táteis para iPhone / iOS / Android -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="touch-cam-zone" class="touch-cam-zone" aria-hidden="true"></div>
+      <div id="touch-joy-zone" class="touch-joy-zone" aria-label="Joystick Virtual">
+        <div class="touch-joy-ring">
+          <div id="touch-joy-knob" class="touch-joy-knob"></div>
+        </div>
+      </div>
+      <div class="touch-action-cluster">
+        <button id="touch-btn-s2" class="touch-btn touch-btn-skill touch-btn-s2 locked" type="button">
+          <i data-lucide="flame" class="ico-touch"></i><small id="touch-s2-label">NV 45</small>
+        </button>
+        <button id="touch-btn-s1" class="touch-btn touch-btn-skill touch-btn-s1 locked" type="button">
+          <i data-lucide="wind" class="ico-touch"></i><small id="touch-s1-label">NV 5</small>
+        </button>
+        <button id="touch-btn-shield" class="touch-btn touch-btn-shield" type="button">
+          <i data-lucide="shield" class="ico-touch"></i><small>ÉGIDE</small>
+        </button>
+        <button id="touch-btn-dash" class="touch-btn touch-btn-dash" type="button">
+          <i data-lucide="sparkles" class="ico-touch"></i><small>ESQUIVA</small>
+        </button>
+        <button id="touch-btn-jump" class="touch-btn touch-btn-jump" type="button">
+          <i data-lucide="arrow-up" class="ico-touch"></i><small>PULO</small>
+        </button>
+        <button id="touch-btn-attack" class="touch-btn touch-btn-attack" type="button">
+          <i data-lucide="sword" class="ico-touch-lg"></i><small>ATAQUE</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Vida do Chefe -->
+    <div id="boss-hud" class="boss-hud hidden">
+      <div class="boss-header-row">
+        <span class="boss-diamond"></span>
+        <div id="boss-name" class="boss-name">O GUARDIÃO DE FERRO</div>
+        <span class="boss-diamond"></span>
+      </div>
+      <div class="boss-bar-outer">
+        <div id="boss-hp-fill" class="boss-bar-fill"></div>
+        <div class="boss-bar-ticks" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notificações rápidas -->
+    <div id="toast-banner" class="toast-banner hidden"></div>
+
+    <!-- Barra de Habilidades + Dicas -->
+    <div class="hud-bottom">
+      <div id="skill-bar" class="skill-bar">
+        <button id="skill-1-slot" class="skill-slot locked" type="button" title="Giro Cortante (Tecla 1 - Desbloqueia no Nível 5)">
+          <span class="skill-key">1</span>
+          <i data-lucide="wind" class="skill-svg"></i>
+          <span class="skill-name">Giro Cortante</span>
+          <span id="skill-1-lock" class="skill-lock-badge">NV 5</span>
+          <span id="skill-1-cd" class="skill-cd-overlay hidden"></span>
+        </button>
+        <button id="skill-2-slot" class="skill-slot locked" type="button" title="Impacto Meteoro (Tecla 2 - Desbloqueia no Nível 45)">
+          <span class="skill-key">2</span>
+          <i data-lucide="flame" class="skill-svg"></i>
+          <span class="skill-name">Impacto Meteoro</span>
+          <span id="skill-2-lock" class="skill-lock-badge">NV 45</span>
+          <span id="skill-2-cd" class="skill-cd-overlay hidden"></span>
+        </button>
+      </div>
+
+      <div id="controls-hint" class="controls-hint">
+        <span><kbd>WASD</kbd>/<kbd>L3</kbd> Mover</span>
+        <span><kbd>Mouse</kbd>/<kbd>R3</kbd> Câmera</span>
+        <span><kbd>Espaço</kbd>/<kbd>✕</kbd> Pulo</span>
+        <span><kbd>J</kbd>/<kbd>□</kbd> Combo</span>
+        <span><kbd>F</kbd>/<kbd>L1</kbd> Égide</span>
+        <span><kbd>1</kbd>/<kbd>△</kbd> Giro</span>
+        <span><kbd>2</kbd>/<kbd>R2</kbd> Meteoro</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela de Entrada / Vitrine Dinástica -->
+  <div id="screen-menu" class="overlay-screen entry-backdrop">
+    <div class="entry-shell">
+      <header class="entry-topbar">
+        <div class="dynasty-seal-tag">
+          <span class="seal-dot"></span>
+          <span>CRÔNICAS DA CHAMA ANTIGA &bull; EDIÇÃO 3D</span>
+        </div>
+        <div class="entry-top-actions">
+          <div id="best-score-display" class="best-score-pill">Recorde: 0 pts</div>
+          <button id="btn-menu-sound" class="btn-pill-glass" type="button">
+            <i data-lucide="volume-2" class="ico-xs"></i>
+            <span id="menu-sound-label">Som: Ligado</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="entry-grid">
+        <!-- Ala Esquerda: Título, Juramento Dinástico & Botões Principais -->
+        <section class="entry-wing entry-hero-pane">
+          <div class="heraldic-crest" aria-hidden="true">
+            <svg viewBox="0 0 240 62" class="crest-svg">
+              <path d="M8 34 C46 14 74 36 120 14 C166 36 194 14 232 34" fill="none" stroke="url(#goldGrad)" stroke-width="1.25"/>
+              <path d="M40 46 Q120 56 200 46" fill="none" stroke="url(#goldGrad)" stroke-width="0.9" opacity="0.6"/>
+              <polygon points="120,6 126,24 144,28 126,34 120,56 114,34 96,28 114,24" fill="url(#goldGrad)"/>
+              <circle cx="120" cy="29" r="3.4" fill="#fff6d6"/>
+              <defs>
+                <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff4cc"/>
+                  <stop offset="50%" stop-color="#dfb25b"/>
+                  <stop offset="100%" stop-color="#966121"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="hero-kicker">REINO DE CINZAS &bull; ORDEM SELVAGEM</div>
+          <h1 class="game-title">CRIPTA DAS BRASAS</h1>
+          <p class="game-lore">
+            Forje sua linhagem nas catacumbas europeias esquecidas, atravesse biomas misturados e reivindique o trono do Guardião de Ferro.
+          </p>
+
+          <div class="login-oath-box">
+            <label for="login-knight-name" class="oath-label">NOME DO CAMPEÃO</label>
+            <div class="oath-input-wrap">
+              <i data-lucide="swords" class="ico-sm accent-ico"></i>
+              <input
+                id="login-knight-name"
+                class="oath-input"
+                type="text"
+                maxlength="18"
+                value="Alaric"
+                placeholder="Digite seu nome de guerra..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="oath-label house-label">CASA DINÁSTICA</div>
+            <div id="house-selector" class="house-grid">
+              <button type="button" class="house-btn active" data-house="flame">
+                <i data-lucide="flame" class="ico-sm"></i>
+                <span class="house-name">Ordem da Chama</span>
+              </button>
+              <button type="button" class="house-btn" data-house="wolf">
+                <i data-lucide="shield" class="ico-sm"></i>
+                <span class="house-name">Lobo Selvagem</span>
+              </button>
+              <button type="button" class="house-btn" data-house="crown">
+                <i data-lucide="crown" class="ico-sm"></i>
+                <span class="house-name">Coroa de Ferro</span>
+              </button>
+            </div>
+            <div id="login-dynasty-preview" class="dynasty-preview">Alaric &bull; Guardião da Chama</div>
+          </div>
+
+          <div class="hero-cta-group">
+            <button id="btn-play" class="btn-primary btn-entry-cta" type="button">
+              <i data-lucide="play" class="ico-sm"></i>
+              <span>Entrar na Masmorra</span>
+              <i data-lucide="chevron-right" class="ico-sm"></i>
+            </button>
+            <button class="btn-secondary btn-level btn-shuffle-run" data-level="-1" type="button">
+              <i data-lucide="shuffle" class="ico-sm accent-ico"></i>
+              <span>Expedição Aleatória Misturada</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Palco Central Transparente para o Cavaleiro 3D -->
+        <section class="entry-showcase-stage" aria-hidden="true">
+          <div class="showcase-top-crown">
+            <span class="crown-line"></span>
+            <span class="crown-label">VITRINE DO CAMPEÃO</span>
+            <span class="crown-line"></span>
+          </div>
+          <div class="showcase-portal-halo"></div>
+          <div class="showcase-pedestal">
+            <div id="showcase-knight-name" class="pedestal-name">ALARIC</div>
+            <div id="showcase-knight-title" class="pedestal-title">Guardião da Chama</div>
+          </div>
+        </section>
+
+        <!-- Ala Direita: Progressão RPG, 8 Biomas Misturados & Arena -->
+        <section class="entry-wing entry-command-pane">
+          <div class="menu-rpg-card">
+            <div class="menu-rpg-top">
+              <span id="menu-char-level" class="menu-lvl-title">Cavaleiro Nível 1</span>
+              <span id="menu-char-xp" class="menu-xp-sub">0 / 92 XP</span>
+            </div>
+            <div class="xp-bar menu-xp-bar">
+              <div id="menu-xp-fill" class="xp-fill"></div>
+            </div>
+            <div class="menu-skills-status">
+              <span id="menu-skill-1" class="menu-skill-pill locked">
+                <i data-lucide="wind" class="ico-xs"></i>
+                <span id="menu-skill-1-txt">[1] Giro Cortante (Nv 5)</span>
+              </span>
+              <span id="menu-skill-2" class="menu-skill-pill locked">
+                <i data-lucide="flame" class="ico-xs"></i>
+                <span id="menu-skill-2-txt">[2] Impacto Meteoro (Nv 45)</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="level-select-wrap">
+            <div class="level-select-head">
+              <span class="level-select-label">8 TERRITÓRIOS MISTURADOS</span>
+              <span class="shuffle-tag">ROTAS ÚNICAS</span>
+            </div>
+            <div id="level-buttons" class="level-buttons">
+              <button type="button" class="btn-level biome-blue" data-level="0"><span>I. Catacumbas</span></button>
+              <button type="button" class="btn-level biome-violet" data-level="1"><span>II. Ponte Abismo</span></button>
+              <button type="button" class="btn-level biome-emerald" data-level="2"><span>III. Biblioteca</span></button>
+              <button type="button" class="btn-level biome-blue" data-level="3"><span>IV. Bastilha Ventos</span></button>
+              <button type="button" class="btn-level biome-ember" data-level="4"><span>V. Forjas Ferro</span></button>
+              <button type="button" class="btn-level biome-violet" data-level="5"><span>VI. Claustro Névoa</span></button>
+              <button type="button" class="btn-level biome-wild" data-level="6"><span>VII. Jardins Antigos</span></button>
+              <button type="button" class="btn-level biome-crimson" data-level="7"><span>VIII. Trono Guardião</span></button>
+            </div>
+            <button type="button" class="btn-level btn-arena" data-level="8">
+              <i data-lucide="swords" class="ico-sm"></i>
+              <span>Arena Infinita &bull; 5 Coliseus Rotativos</span>
+            </button>
+          </div>
+
+          <div class="menu-controls-grid">
+            <div><kbd>WASD</kbd><kbd>L3</kbd><kbd>Touch</kbd><span>PC &bull; PlayStation &bull; iPhone</span></div>
+            <div><kbd>Espaço</kbd><kbd>✕</kbd> / <kbd>Shift</kbd><kbd>○</kbd><span>Pulo/Parede &amp; Esquiva</span></div>
+            <div><kbd>J</kbd><kbd>□</kbd> / <kbd>F</kbd><kbd>L1</kbd><span>Combo 3x &amp; Égide/Parry</span></div>
+            <div><kbd>1</kbd><kbd>△</kbd> / <kbd>2</kbd><kbd>R2</kbd><span>Habilidades Nv 5 e Nv 45</span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pausa -->
+  <div id="screen-pause" class="overlay-screen hidden">
+    <div class="modal-card">
+      <span class="corner-ornament tl"></span>
+      <span class="corner-ornament tr"></span>
+      <span class="corner-ornament bl"></span>
+      <span class="corner-ornament br"></span>
+      <div class="crest-ornament"><i data-lucide="shield" class="ico-modal"></i></div>
+      <h2>JOGO PAUSADO</h2>
+      <div class="modal-divider"><span></span></div>
+      <p class="modal-sub">Recupere o fôlego antes de seguir pela masmorra.</p>
+      <div class="modal-buttons">
+        <button id="btn-resume" class="btn-primary">Continuar</button>
+        <button id="btn-restart-level" class="btn-secondary">Gerar Novo Mapa (Reiniciar)</button>
+        <button id="btn-back-menu" class="btn-ghost">Tela de Entrada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fase Concluída -->
+  <div id="screen-level-complete" class="overlay-screen hidden">
+    <div class="modal-card">
+      <span class="corner-ornament tl"></span>
+      <span class="corner-ornament tr"></span>
+      <span class="corner-ornament bl"></span>
+      <span class="corner-ornament br"></span>
+      <div class="crest-ornament"><i data-lucide="key-round" class="ico-modal"></i></div>
+      <h2 id="lc-title">FASE CONCLUÍDA!</h2>
+      <div class="modal-divider"><span></span></div>
+      <div id="lc-stats" class="stats-box"></div>
+      <div class="modal-buttons">
+        <button id="btn-next-level" class="btn-primary">Avançar para Novo Bioma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Derrota -->
+  <div id="screen-gameover" class="overlay-screen hidden">
+    <div class="modal-card modal-danger">
+      <span class="corner-ornament tl"></span>
+      <span class="corner-ornament tr"></span>
+      <span class="corner-ornament bl"></span>
+      <span class="corner-ornament br"></span>
+      <div class="crest-ornament crest-danger"><i data-lucide="skull" class="ico-modal"></i></div>
+      <h2>O CAVALEIRO CAIU</h2>
+      <div class="modal-divider"><span></span></div>
+      <p id="go-reason" class="modal-sub">As sombras da cripta reclamaram sua chama.</p>
+      <div class="modal-buttons">
+        <button id="btn-retry-checkpoint" class="btn-primary">Voltar ao Último Braseiro</button>
+        <button id="btn-restart-full" class="btn-secondary">Gerar Novo Mapa (Reiniciar)</button>
+        <button id="btn-go-menu" class="btn-ghost">Tela de Entrada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vitória Final -->
+  <div id="screen-victory" class="overlay-screen hidden">
+    <div class="modal-card modal-gold">
+      <span class="corner-ornament tl"></span>
+      <span class="corner-ornament tr"></span>
+      <span class="corner-ornament bl"></span>
+      <span class="corner-ornament br"></span>
+      <div class="crest-ornament"><i data-lucide="crown" class="ico-modal"></i></div>
+      <h2>GLÓRIA DA LINHAGEM!</h2>
+      <div class="modal-divider"><span></span></div>
+      <p id="vic-subtitle" class="modal-sub">O Guardião de Ferro tombou e a Chama Eterna voltou a brilhar.</p>
+      <div id="vic-stats" class="stats-box"></div>
+      <div class="modal-buttons">
+        <button id="btn-play-again" class="btn-primary">Nova Expedição Misturada</button>
+        <button id="btn-vic-menu" class="btn-secondary">Tela de Entrada</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

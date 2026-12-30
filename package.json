@@ -1,0 +1,19 @@
+{
+  "name": "cripta-das-brasas",
+  "version": "1.0.0",
+  "description": "Plataforma 2.5D de fantasia medieval em Three.js",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "lucide": "^1.96.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
